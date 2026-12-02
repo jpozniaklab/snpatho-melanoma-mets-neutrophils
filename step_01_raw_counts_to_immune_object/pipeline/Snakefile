@@ -1,0 +1,408 @@
+# Step 1 Snakemake pipeline: raw 10x counts -> annotated immune object (09_node_immune_applied.h5ad)
+# Run from step_01_raw_counts_to_immune_object/pipeline/:
+#   snakemake --cores 12 --use-conda
+
+import os
+from pathlib import Path
+import pandas as pd
+
+configfile: "config/config.yaml"
+
+# Optional environment-variable overrides (no config edits needed)
+RAW_DIR = Path(os.environ.get("SNPATHO_RAW_COUNTS", config["raw_counts_dir"]))
+OUT_DIR = Path(os.environ.get("SNPATHO_RESULTS_DIR", config["results_dir"]))
+SAVED_DIR = os.environ.get("SNPATHO_SAVED_ARTIFACTS", config.get("saved_artifacts_dir") or "")
+
+if os.environ.get("SNPATHO_ENV_ROOT"):
+    _env_root = Path(os.environ["SNPATHO_ENV_ROOT"])
+    CONDA_PY = str(_env_root / "scpython_snpatho")
+    CONDA_R = str(_env_root / "Renv_snpatho")
+else:
+    CONDA_PY = config["conda_py"]
+    CONDA_R = config["conda_r"]
+
+OBJ = OUT_DIR / "objects"
+MOD = OUT_DIR / "models"
+LOG = OUT_DIR / "logs"
+DBL = OBJ / "03_doublets"
+HB = OBJ / "07_honeybadger"
+
+# Read sample and patient lists from the public sample sheet
+_meta = pd.read_csv(config["samples_csv"], dtype=str)
+SAMPLES = sorted(_meta[config["sample_key"]].dropna().unique().tolist())
+PATIENTS = sorted(_meta[config["patient_key"]].dropna().unique().tolist())
+
+
+wildcard_constraints:
+    sample=r"[A-Za-z0-9_.\-]+",
+    patient=r"[A-Za-z0-9_.\-]+",
+
+
+localrules: biomart_prefetch
+
+
+rule all:
+    input:
+        OBJ / "09_node_immune_applied.h5ad",
+
+
+# --- 1. Load & QC -------------------------------------------------------------
+
+rule load:
+    output:
+        h5ad=OBJ / "01_raw_merged.h5ad",
+    params:
+        samples_csv=config["samples_csv"],
+        raw_dir=str(RAW_DIR),
+        matrix_filename=config["matrix_filename"],
+        id_col=config["sample_key"],
+        obs_columns=config["obs_columns"],
+    log:
+        LOG / "01_load.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=64000,
+        runtime=60,
+    script:
+        "workflow/scripts/01_load.py"
+
+
+rule qc:
+    input:
+        h5ad=OBJ / "01_raw_merged.h5ad",
+    output:
+        h5ad=OBJ / "02_qc_filtered.h5ad",
+    params:
+        seed=config["random_seed"],
+        mito_prefix=config["mito_prefix"],
+        **config["qc"],
+    log:
+        LOG / "02_qc.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=64000,
+        runtime=60,
+    script:
+        "workflow/scripts/02_qc.py"
+
+
+# --- 2. Three-caller consensus doublet removal --------------------------------
+
+rule split_samples:
+    input:
+        h5ad=OBJ / "02_qc_filtered.h5ad",
+    output:
+        h5ads=expand(str(DBL / "per_sample" / "{sample}.h5ad"), sample=SAMPLES),
+        mtx=expand(str(DBL / "per_sample_mtx" / "{sample}" / "matrix.mtx"), sample=SAMPLES),
+    params:
+        sample_key=config["sample_key"],
+        samples=SAMPLES,
+        outdir_h5ad=str(DBL / "per_sample"),
+        outdir_mtx=str(DBL / "per_sample_mtx"),
+    log:
+        LOG / "03a_split_samples.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=64000,
+        runtime=30,
+    script:
+        "workflow/scripts/03a_split_samples.py"
+
+
+rule scrublet:
+    input:
+        h5ad=DBL / "per_sample" / "{sample}.h5ad",
+    output:
+        csv=DBL / "scrublet" / "{sample}.csv",
+    params:
+        **config["doublets"]["scrublet"],
+    log:
+        LOG / "03b_scrublet_{sample}.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=16000,
+        runtime=60,
+    script:
+        "workflow/scripts/03b_scrublet.py"
+
+
+rule scdblfinder:
+    input:
+        mtx=DBL / "per_sample_mtx" / "{sample}" / "matrix.mtx",
+    output:
+        csv=DBL / "scdblfinder" / "{sample}.csv",
+    params:
+        mtx_dir=lambda wc: str(DBL / "per_sample_mtx" / wc.sample),
+    log:
+        LOG / "03c_scdblfinder_{sample}.log",
+    conda:
+        CONDA_R
+    resources:
+        mem_mb=16000,
+        runtime=60,
+    script:
+        "workflow/scripts/03c_scdblfinder.R"
+
+
+rule solo:
+    input:
+        h5ad=OBJ / "02_qc_filtered.h5ad",
+    output:
+        csv=DBL / "solo_results.csv",
+    params:
+        seed=config["random_seed"],
+        sample_key=config["sample_key"],
+        saved_artifacts_dir=SAVED_DIR,
+        **config["doublets"]["solo"],
+    threads: 2 if SAVED_DIR else config["doublets"]["solo"]["threads"]
+    log:
+        LOG / "03d_solo.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=32000 if SAVED_DIR else 120000,
+        runtime=30 if SAVED_DIR else 1200,
+    script:
+        "workflow/scripts/03d_solo.py"
+
+
+rule doublets_consensus:
+    input:
+        h5ad=OBJ / "02_qc_filtered.h5ad",
+        scrublet=expand(str(DBL / "scrublet" / "{sample}.csv"), sample=SAMPLES),
+        scdblfinder=expand(str(DBL / "scdblfinder" / "{sample}.csv"), sample=SAMPLES),
+        solo=DBL / "solo_results.csv",
+    output:
+        clean=OBJ / "03_doublets_removed.h5ad",
+        doublets=OBJ / "03_doublets_only.h5ad",
+    params:
+        min_agreement=config["doublets"]["consensus_min_agreement"],
+    log:
+        LOG / "03e_doublets_consensus.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=64000,
+        runtime=60,
+    script:
+        "workflow/scripts/03e_doublets_consensus.py"
+
+
+# --- 3. PFlog1pPF normalization, scVI integration & clustering ----------------
+
+rule preprocess:
+    input:
+        h5ad=OBJ / "03_doublets_removed.h5ad",
+    output:
+        h5ad=OBJ / "04_preprocessed.h5ad",
+    params:
+        seed=config["random_seed"],
+        **config["preprocess"],
+    log:
+        LOG / "04_preprocess.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=120,
+    script:
+        "workflow/scripts/04_preprocess.py"
+
+
+rule integrate_scvi:
+    input:
+        h5ad=OBJ / "04_preprocessed.h5ad",
+    output:
+        h5ad=OBJ / "05_integrated_scvi.h5ad",
+        model=directory(MOD / "06_scvi_model"),
+    params:
+        seed=config["random_seed"],
+        batch_key=config["batch_key"],
+        scvi=config["scvi"],
+        saved_artifacts_dir=SAVED_DIR,
+    threads: config["scvi"]["threads"]
+    log:
+        LOG / "05_integrate_scvi.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=180 if SAVED_DIR else 1200,
+    script:
+        "workflow/scripts/05_integrate_scvi.py"
+
+
+# --- 4. Signature scoring & HoneyBADGER CNV inference -------------------------
+
+rule assess_cnv_ref:
+    input:
+        h5ad=OBJ / "05_integrated_scvi.h5ad",
+    output:
+        h5ad=OBJ / "06_cnv_reference.h5ad",
+        counts=HB / "input" / "counts.mtx",
+        genes=HB / "input" / "genes.csv",
+        barcodes=HB / "input" / "barcodes.csv",
+        metadata=HB / "input" / "metadata.csv",
+        ref_barcodes=HB / "input" / "reference_barcodes.csv",
+    params:
+        seed=config["random_seed"],
+        signatures_file=config["signatures_file"],
+        reference=config["cnv"]["reference"],
+        hb_input=config["cnv"]["honeybadger"]["input"],
+        organ_key=config["organ_key"],
+        sample_key=config["sample_key"],
+        patient_key=config["patient_key"],
+        input_dir=str(HB / "input"),
+    log:
+        LOG / "06_assess_cnv_ref.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=120,
+    script:
+        "workflow/scripts/06_assess_cnv_ref.py"
+
+
+rule biomart_prefetch:
+    input:
+        genes=HB / "input" / "genes.csv",
+    output:
+        rds=HB / "gene_positions.rds",
+    params:
+        genome_build=config["cnv"]["honeybadger"]["genome_build"],
+        saved_artifacts_dir=SAVED_DIR,
+    log:
+        LOG / "07a_biomart_prefetch.log",
+    conda:
+        CONDA_R
+    script:
+        "workflow/scripts/07a_biomart_prefetch.R"
+
+
+rule honeybadger_prep:
+    input:
+        counts=HB / "input" / "counts.mtx",
+        genes=HB / "input" / "genes.csv",
+        barcodes=HB / "input" / "barcodes.csv",
+        ref_barcodes=HB / "input" / "reference_barcodes.csv",
+    output:
+        counts_hvg=HB / "prep" / "counts_hvg.rds",
+        normal_ref=HB / "prep" / "normal_reference.rds",
+    params:
+        input_dir=str(HB / "input"),
+        prep_dir=str(HB / "prep"),
+        n_top_genes=config["cnv"]["honeybadger"]["n_top_genes"],
+    log:
+        LOG / "07b_honeybadger_prep.log",
+    conda:
+        CONDA_R
+    resources:
+        mem_mb=128000,
+        runtime=120,
+    script:
+        "workflow/scripts/07b_honeybadger_prep.R"
+
+
+rule honeybadger_batch:
+    input:
+        counts_hvg=HB / "prep" / "counts_hvg.rds",
+        normal_ref=HB / "prep" / "normal_reference.rds",
+        metadata=HB / "input" / "metadata.csv",
+        positions=HB / "gene_positions.rds",
+    output:
+        csv=HB / "batches" / "mean_cnv_{patient}.csv",
+    params:
+        prep_dir=str(HB / "prep"),
+        input_dir=str(HB / "input"),
+        max_cells=config["cnv"]["honeybadger"]["max_cells_per_batch"],
+        chunk_size=config["cnv"]["honeybadger"]["chunk_size"],
+    log:
+        LOG / "07c_honeybadger_batch_{patient}.log",
+    conda:
+        CONDA_R
+    resources:
+        mem_mb=48000,
+        runtime=240,
+    script:
+        "workflow/scripts/07c_honeybadger_batch.R"
+
+
+# --- 5. Compartment classification, Kupffer reroute & immune annotation -------
+
+rule cnv_compartment:
+    input:
+        h5ad=OBJ / "06_cnv_reference.h5ad",
+        cnv_csvs=expand(str(HB / "batches" / "mean_cnv_{patient}.csv"), patient=PATIENTS),
+    output:
+        h5ad=OBJ / "07_compartment.h5ad",
+    params:
+        seed=config["random_seed"],
+        signatures_file=config["signatures_file"],
+        organ_key=config["organ_key"],
+        contam_sd_mult=config["cnv"]["contam_sd_mult"],
+        high_cnv_ref_quantile=config["cnv"]["high_cnv_ref_quantile"],
+        compartment=config["compartment"],
+    log:
+        LOG / "07d_cnv_compartment.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=120,
+    script:
+        "workflow/scripts/07d_cnv_compartment.py"
+
+
+rule reroute_kupffer:
+    input:
+        h5ad=OBJ / "07_compartment.h5ad",
+    output:
+        h5ad=OBJ / "08_compartment_refined.h5ad",
+    params:
+        seed=config["random_seed"],
+        batch_key=config["batch_key"],
+        n_pcs=config["preprocess"]["n_pcs"],
+        scvi=config["scvi"],
+        reroute=config["kupffer_reroute"],
+        saved_artifacts_dir=SAVED_DIR,
+    threads: config["scvi"]["threads"]
+    log:
+        LOG / "08_reroute_kupffer.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=120,
+    script:
+        "workflow/scripts/08_reroute_kupffer.py"
+
+
+rule immune_node:
+    input:
+        h5ad=OBJ / "08_compartment_refined.h5ad",
+        labels=config["immune_node"]["labels_file"],
+    output:
+        h5ad=OBJ / "09_node_immune_applied.h5ad",
+        model=directory(MOD / "09_node_immune_scvi_model"),
+    params:
+        seed=config["random_seed"],
+        batch_key=config["batch_key"],
+        n_pcs=config["preprocess"]["n_pcs"],
+        scvi=config["scvi"],
+        node=config["immune_node"],
+        saved_artifacts_dir=SAVED_DIR,
+    threads: config["scvi"]["threads"]
+    log:
+        LOG / "09_immune_node.log",
+    conda:
+        CONDA_PY
+    resources:
+        mem_mb=128000,
+        runtime=180 if SAVED_DIR else 1200,
+    script:
+        "workflow/scripts/09_immune_node.py"

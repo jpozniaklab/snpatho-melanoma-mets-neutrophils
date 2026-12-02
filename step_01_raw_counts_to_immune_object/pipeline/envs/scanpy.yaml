@@ -1,0 +1,22 @@
+# Python environment for Steps 1–6 (for exact platform-locked builds see ../envs/scpython_snpatho.lock.txt)
+name: scpython_snpatho
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - scanpy=1.11.5
+  - anndata=0.12.10
+  - scvi-tools=1.4.2
+  - pytorch=2.10.0
+  - scrublet=0.2.3
+  - scikit-misc=0.5.2
+  - leidenalg=0.11.0
+  - python-igraph=1.0.0
+  - pandas=2.3.3
+  - numpy=2.4.3
+  - scipy=1.17.1
+  - scikit-learn=1.8.0
+  - matplotlib=3.10.8
+  - pyyaml
+  - openpyxl=3.1.5

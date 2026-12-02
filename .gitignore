@@ -1,0 +1,13 @@
+# Generated outputs
+results/
+
+# Large inputs and binary artifacts (downloaded from KU Leuven RDR or raw counts)
+data/*.h5ad
+data/raw_counts/
+step_01_raw_counts_to_immune_object/saved_artifacts/
+
+# Runtime caches
+step_01_raw_counts_to_immune_object/pipeline/.snakemake/
+__pycache__/
+*.pyc
+.DS_Store

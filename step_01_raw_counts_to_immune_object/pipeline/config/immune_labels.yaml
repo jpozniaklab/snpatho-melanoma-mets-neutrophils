@@ -1,0 +1,25 @@
+# Immune compartment Leiden r1.0 cluster -> cell_type mapping (manual marker review).
+# Clusters 7 and 11 are cross-lineage doublets flagged as "dropped".
+leiden_key: leiden_scvi_r1.0
+labels:
+  "0":  {label: CD8 T cell}
+  "1":  {label: CD8 T cell}
+  "2":  {label: CD8 T cell}
+  "3":  {label: CD8 T cell}
+  "4":  {label: NK cell}
+  "5":  {label: CD4 T cell}
+  "6":  {label: B cell}
+  "7":  {drop: true, contamination_reason: doublet_fibroblast_immune}
+  "8":  {label: Plasma cell}
+  "9":  {label: CD8 T cell}
+  "10": {label: CD4 T cell}
+  "11": {drop: true, contamination_reason: doublet_alveolar_immune}
+  "12": {label: Treg}
+  "13": {label: Macrophage}
+  "14": {label: Monocyte}
+  "15": {label: CD4 T cell}
+  "16": {label: Neutrophil}
+  "17": {label: Dendritic cell}
+  "18": {label: Mast cell}
+  "19": {label: pDC}
+  "20": {label: Macrophage}

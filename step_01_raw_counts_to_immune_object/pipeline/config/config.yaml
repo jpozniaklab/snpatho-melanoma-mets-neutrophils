@@ -1,0 +1,157 @@
+# Configuration for Step 1: raw 10x counts -> annotated immune object (09_node_immune_applied.h5ad).
+# Paths are relative to step_01_raw_counts_to_immune_object/pipeline/.
+# Override paths without editing this file via env vars:
+#   SNPATHO_RAW_COUNTS, SNPATHO_RESULTS_DIR, SNPATHO_ENV_ROOT, SNPATHO_SAVED_ARTIFACTS
+
+raw_counts_dir: ../../data/raw_counts          # <sample_id>/sample_filtered_feature_bc_matrix.h5
+results_dir: ../../results/step_01
+samples_csv: ../samples.csv
+matrix_filename: sample_filtered_feature_bc_matrix.h5
+
+# Pretrained models, SOLO calls, and GRCh37 coordinates for exact regeneration (set to null to train from scratch).
+saved_artifacts_dir: ../saved_artifacts
+
+# Conda environments: YAML definitions (or set SNPATHO_ENV_ROOT to existing env prefixes).
+conda_py: envs/scanpy.yaml
+conda_r: envs/r_cnv.yaml
+
+random_seed: 42
+mito_prefix: "MT-"
+sample_key: snpatho_id
+patient_key: patient_id
+organ_key: organ_site
+batch_key: patient_id
+obs_columns: [snpatho_id, patient_id, organ_site]
+
+# Step 02: Quality control (snPATHO-seq single-nucleus thresholds)
+qc:
+  max_pct_mt: 5
+  min_genes: 200
+  max_genes_percentile: 99.5
+  min_cells_per_gene: 3
+
+# Step 03: Three-caller consensus doublet detection (drop if >= 2/3 agree)
+doublets:
+  consensus_min_agreement: 2
+  scrublet:
+    expected_doublet_rate: 0.06
+    min_counts: 2
+    min_cells: 3
+    min_gene_variability_pctl: 85
+    n_prin_comps: 30
+  solo:
+    n_top_genes: 3000
+    n_latent: 30
+    scvi_max_epochs: 200
+    solo_max_epochs: 200
+    accelerator: cpu
+    threads: 16
+
+# Step 04: PFlog1pPF normalization (Booeshaghi et al., Pachter lab) + HVG + PCA
+preprocess:
+  n_top_genes: 3000
+  hvg_batch_key: snpatho_id
+  n_pcs: 50
+
+# Step 05: scVI integration + Leiden clustering
+scvi:
+  n_latent: 30
+  max_epochs: 400
+  early_stopping: true
+  num_workers: 4
+  accelerator: cpu
+  batch_size: 1024
+  threads: 16
+  n_neighbors: 15
+  leiden_resolutions: [0.3, 0.5, 0.8, 1.0]
+
+# Step 06-07: Signature scoring + HoneyBADGER CNV inference
+signatures_file: config/signatures.yaml
+cnv:
+  reference:
+    low_malignant_max: 0
+    signature_quantile: 0.75
+    min_per_tier: 500
+    gate: relative
+    stromal_signatures: [Endothelial, Fibroblast, Pericyte, Adipocyte]
+    organ_parenchymal:
+      liver: [Hepatocyte, Cholangiocyte, Stellate_cell, Kupffer, Liver_proteins]
+      lung: [Alveolar_I, Alveolar_II, Airway_goblet, Ciliated]
+      brain: [Neuron, Astrocyte, Microglia, Oligodendrocyte, OPC]
+  honeybadger:
+    input: raw            # uses adata.raw.X (PFlog1pPF matrix) to match the frozen atlas run
+    n_top_genes: 5000
+    max_cells_per_batch: 60000
+    chunk_size: 50000
+    genome_build: 37
+  contam_sd_mult: 2
+  high_cnv_ref_quantile: 0.95
+
+# Step 07d: Compartment classification (2-component GMM + Naive-Bayes posterior fusion)
+compartment:
+  leiden_resolution: 0.5
+  malignant_signatures: [Malignant_pozniak, MLG, SuperMel_Tirosh]
+  organ_stromal:
+    lung: [Alveolar_I, Alveolar_II, Airway_goblet, Ciliated, Endothelial, Fibroblast, Pericyte]
+    liver: [Hepatocyte, Cholangiocyte, Stellate_cell, Kupffer, Liver_proteins, Endothelial, Fibroblast, Pericyte]
+    brain: [Neuron, Astrocyte, Microglia, Oligodendrocyte, OPC, Endothelial, Fibroblast, Pericyte]
+    shared: [Endothelial, Fibroblast, Pericyte]
+  gmm_features:
+    mean_cnv: higher_is_malignant
+    score_Malignant_pozniak: higher_is_malignant
+    score_SuperMel_Tirosh: higher_is_malignant
+    score_MLG: higher_is_malignant
+    score_Immune: lower_is_malignant
+    stromal_score_organspecific: lower_is_malignant
+  roles:
+    cnv: mean_cnv
+    malignant_primary: score_Malignant_pozniak
+    malignant_secondary: score_MLG
+    immune: score_Immune
+    stromal: stromal_score_organspecific
+  fusion_features:
+    - mean_cnv
+    - score_Malignant_pozniak
+    - score_SuperMel_Tirosh
+    - score_MLG
+    - score_Immune
+    - stromal_score_organspecific
+  strictness_levels:
+    very_liberal: 0.50
+    liberal: 0.80
+    moderate: 0.90
+    conservative: 0.95
+    very_conservative: 0.999
+  cnv_multipliers:
+    very_liberal: 1.0
+    liberal: 1.05
+    moderate: 1.08
+    conservative: 1.10
+    very_conservative: 1.15
+  posterior_cutoffs:
+    very_liberal: [0.50, 0.50]
+    liberal: [0.70, 0.30]
+    moderate: [0.80, 0.20]
+    conservative: [0.90, 0.10]
+    very_conservative: [0.95, 0.05]
+  decision:
+    method: posterior
+    strictness: conservative
+  normal_override:
+    signatures: [Oligodendrocyte, OPC]
+    margin: 0.5
+
+# Step 08: Cross-compartment Kupffer macrophage reroute (stromal cluster 9 -> immune)
+kupffer_reroute:
+  leiden_key: leiden_scvi_r0.5
+  clusters: ["9"]
+  n_top_genes: 3000
+  n_latent: 30
+  leiden_resolutions: [0.3, 0.5, 0.8, 1.0]
+
+# Step 09: Immune compartment re-clustering and annotation
+immune_node:
+  n_top_genes: 3000
+  n_latent: 30
+  leiden_resolutions: [0.3, 0.5, 0.8, 1.0]
+  labels_file: config/immune_labels.yaml
