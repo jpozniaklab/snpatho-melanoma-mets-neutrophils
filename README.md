@@ -18,10 +18,10 @@ The processed neutrophil object (`neutrophils_clean_233.h5ad`) and pretrained St
 ## Folder layout
 
 ```
-final_publication/
+snpatho-melanoma-mets-neutrophils/
   config.py, config.R     Shared relative paths for Steps 2–6
-  data/                   Inputs: gene_lists/*.xlsx and 09_node_immune_applied.h5ad (Step 1 output)
-  results/                Outputs of Steps 2–6 (tables/, figures/, objects/)
+  data/                   Inputs: gene_lists/*.xlsx; raw_counts/ and 09_node_immune_applied.h5ad (not in git)
+  results/                Outputs of Steps 1–6 (step_01/, tables/, figures/, objects/; not in git)
   step_01_.../ … step_06_.../
   RDR_DESCRIPTION.md      KU Leuven RDR dataset description and data dictionary
 ```
@@ -33,15 +33,34 @@ No script uses hardcoded absolute paths. Override input/output locations via env
 To reproduce all organ violin plots and Benjamini–Hochberg Wilcoxon p-values directly from the deposited `neutrophils_clean_233.h5ad` object (without needing raw counts or the full immune object):
 
 ```bash
-cd final_publication
 python  step_06_tables_figures/s6_0_export_from_h5ad.py /path/to/neutrophils_clean_233.h5ad
 Rscript step_06_tables_figures/s6_2_violin_panels.R
 ```
 
-## Running the full Steps 2–6 (from the Step 1 immune object)
+## Running Step 1 (once the full atlas raw counts are released)
+
+Step 1 rebuilds the full annotated immune compartment (`09_node_immune_applied.h5ad`; 58,218 immune nuclei, 295 `Neutrophil`) from the 22 raw CellRanger filtered matrices via Snakemake. Once the primary atlas raw counts are released:
+
+1. **Place the raw count matrices** in `data/raw_counts/<sample_id>/sample_filtered_feature_bc_matrix.h5` matching the `S01`–`S22` sample IDs in `step_01_raw_counts_to_immune_object/samples.csv` (or set `SNPATHO_RAW_COUNTS`).
+2. **Unpack `saved_artifacts/`** from the KU Leuven RDR archive into `step_01_raw_counts_to_immune_object/saved_artifacts/` (or set `SNPATHO_SAVED_ARTIFACTS`). This reuses the pretrained scVI models, SOLO doublet calls, stromal latent, and GRCh37 gene coordinates for exact regeneration; set `saved_artifacts_dir: null` in `pipeline/config/config.yaml` to train from scratch.
+3. **Prepare the software environments** from `step_01_raw_counts_to_immune_object/envs/` (or `pipeline/envs/{scanpy,r_cnv}.yaml`, plus `HoneyBADGER` commit `9060ef5` in the R env; see `step_01_raw_counts_to_immune_object/README.md`).
+4. **Run Snakemake** from `step_01_raw_counts_to_immune_object/pipeline/`:
 
 ```bash
-cd final_publication
+cd step_01_raw_counts_to_immune_object/pipeline
+
+# Local execution
+snakemake --cores 12 --use-conda
+
+# Or on an HPC cluster with SLURM (requires snakemake-executor-plugin-slurm)
+snakemake --executor slurm --jobs 22 --use-conda
+```
+
+This writes `results/step_01/objects/09_node_immune_applied.h5ad`. Copy or symlink it to `data/09_node_immune_applied.h5ad` (or set `NEUT_IMMUNE_OBJ`) and proceed with Steps 2–6 below. Full parameter and environment details are in `step_01_raw_counts_to_immune_object/README.md`.
+
+## Running Steps 2–6 (from the Step 1 immune object)
+
+```bash
 python  step_02_gene_lists/s2_1_gene_lists.py
 python  step_03_scoring/s3_1_score_gene_lists.py
 python  step_04_doublet_removal/s4_1_remove_doublets.py
