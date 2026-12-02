@@ -2,7 +2,7 @@
 
 Reproducible code for the human melanoma metastasis neutrophil analysis supporting *"Splenic production of immature neutrophils drives systemic resistance to checkpoint inhibitors conferred by liver metastases"* (Fig. 7G–H and Supplementary Fig. 7J–P). Organized sequentially from raw 10x count matrices to the deposited neutrophil AnnData object (`n = 233` high-confidence neutrophils) and publication figure panels.
 
-The processed neutrophil object (`neutrophils_clean_233.h5ad`) is deposited on the KU Leuven Research Data Repository (RDR; link/DOI: `<RDR_DOI_TBD>`). The broader multi-organ human melanoma metastasis snPATHO-seq atlas is currently being expanded and will be released (including all cells from the samples) upon publication of the primary atlas study (planned parent repository: `jpozniaklab/snpatho-melanoma-mets-atlas`).
+The processed neutrophil object (`neutrophils_clean_233.h5ad`) is deposited on the KU Leuven Research Data Repository (RDR; link/DOI: `<RDR_DOI_TBD>`). The broader multi-organ human melanoma metastasis snPATHO-seq atlas is currently being expanded and will be released (including all cells from the samples) upon publication of the primary atlas study.
 
 ## Pipeline overview
 
