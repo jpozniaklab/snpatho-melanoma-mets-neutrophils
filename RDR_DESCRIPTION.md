@@ -22,7 +22,7 @@ The dataset currently available for download is a processed snPATHO-seq object w
 
 - **Format:** AnnData (`.h5ad`)
 - **Dimensions:** 233 nuclei × 17,734 genes (`.X` and `.layers['counts']`); 18,079 genes in `.raw`.
-- **Privacy:** All sample (`S01`–`S22`) and patient (`PT01`–`PT20`) identifiers are de-identified public codes; no clinical or internal hospital/block identifiers are included.
+- **Privacy:** All sample (`S01`–`S22`) and patient (`PT01`–`PT20`) identifiers are de-identified public codes; no clinical variables are present.
 
 ### Matrices and Embeddings
 

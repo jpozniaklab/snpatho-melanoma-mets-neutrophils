@@ -73,5 +73,5 @@ Software environments and exact package locks are documented in `step_01_raw_cou
 
 ## Data privacy and scope
 
-- Only de-identified public sample (`S01`–`S22`) and patient (`PT01`–`PT20`) codes and metastatic organ site (`Brain`, `Liver`, `Lung`) are included; no clinical variables or internal hospital/block identifiers are present.
+- Only de-identified public sample (`S01`–`S22`) and patient (`PT01`–`PT20`) codes and metastatic organ site (`Brain`, `Liver`, `Lung`) are included; no clinical variables are present.
 - All downstream analyses and published panels use the **233** high-confidence neutrophils (Brain 40, Liver 157, Lung 36; 14 samples, 12 patients).
