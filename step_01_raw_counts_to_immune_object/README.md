@@ -12,7 +12,7 @@ Turns the raw 10x CellRanger filtered count matrices of all 22 snPATHO-seq sampl
 | `pipeline/config/immune_labels.yaml` | Leiden r1.0 cluster-to-cell-type mapping for the immune compartment (cluster 16 = `Neutrophil`) |
 | `pipeline/workflow/scripts/` | Self-contained step scripts (`01_load.py` through `09_immune_node.py` + `helpers.py`) |
 | `samples.csv` | Public sample sheet (22 samples, public IDs `S01`–`S22` and `PT01`–`PT20`, organ site) |
-| `saved_artifacts/` | Saved SOLO doublet calls, pretrained scVI models/latent, and GRCh37 gene coordinates for exact regeneration (hosted in the KU Leuven RDR deposit; extract here before running) |
+| `saved_artifacts/` | Saved SOLO doublet calls, pretrained scVI models/latent, and GRCh37 gene coordinates for exact regeneration (to be released alongside the full atlas raw counts; set `saved_artifacts_dir: null` to train from scratch) |
 | `envs/` | Conda lock files and full Python/R package version lists |
 
 Raw count matrices are not yet publicly released (the broader metastasis atlas is still being expanded; raw sequencing data will be deposited under controlled access upon publication of the full atlas). When available, place them at `final_publication/data/raw_counts/<sample_id>/sample_filtered_feature_bc_matrix.h5`.

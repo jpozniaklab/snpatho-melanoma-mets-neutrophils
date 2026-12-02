@@ -2,7 +2,7 @@
 
 Reproducible code for the human melanoma metastasis neutrophil analysis supporting *"Splenic production of immature neutrophils drives systemic resistance to checkpoint inhibitors conferred by liver metastases"* (Fig. 7G–H and Supplementary Fig. 7J–P). Organized sequentially from raw 10x count matrices to the deposited neutrophil AnnData object (`n = 233` high-confidence neutrophils) and publication figure panels.
 
-The processed neutrophil object (`neutrophils_clean_233.h5ad`) and pretrained Step 1 artifacts (`saved_artifacts/`) are deposited on the KU Leuven Research Data Repository (RDR). The broader multi-organ human melanoma metastasis snPATHO-seq atlas is currently being expanded and will be released separately upon publication of the primary atlas study (planned parent repository: `jpozniaklab/snpatho-melanoma-mets-atlas`).
+The processed neutrophil object (`neutrophils_clean_233.h5ad`) is deposited on the KU Leuven Research Data Repository (RDR). The broader multi-organ human melanoma metastasis snPATHO-seq atlas (along with raw counts and pretrained Step 1 artifacts) is currently being expanded and will be released upon publication of the primary atlas study (planned parent repository: `jpozniaklab/snpatho-melanoma-mets-atlas`).
 
 ## Pipeline overview
 
@@ -42,7 +42,7 @@ Rscript step_06_tables_figures/s6_2_violin_panels.R
 Step 1 rebuilds the full annotated immune compartment (`09_node_immune_applied.h5ad`; 58,218 immune nuclei, 295 `Neutrophil`) from the 22 raw CellRanger filtered matrices via Snakemake. Once the primary atlas raw counts are released:
 
 1. **Place the raw count matrices** in `data/raw_counts/<sample_id>/sample_filtered_feature_bc_matrix.h5` matching the `S01`–`S22` sample IDs in `step_01_raw_counts_to_immune_object/samples.csv` (or set `SNPATHO_RAW_COUNTS`).
-2. **Unpack `saved_artifacts/`** from the KU Leuven RDR archive into `step_01_raw_counts_to_immune_object/saved_artifacts/` (or set `SNPATHO_SAVED_ARTIFACTS`). This reuses the pretrained scVI models, SOLO doublet calls, stromal latent, and GRCh37 gene coordinates for exact regeneration; set `saved_artifacts_dir: null` in `pipeline/config/config.yaml` to train from scratch.
+2. **Unpack `saved_artifacts/`** (to be released alongside the full atlas raw counts) into `step_01_raw_counts_to_immune_object/saved_artifacts/` (or set `SNPATHO_SAVED_ARTIFACTS`). This reuses the pretrained scVI models, SOLO doublet calls, stromal latent, and GRCh37 gene coordinates for exact regeneration; set `saved_artifacts_dir: null` in `pipeline/config/config.yaml` to train from scratch.
 3. **Prepare the software environments** from `step_01_raw_counts_to_immune_object/envs/` (or `pipeline/envs/{scanpy,r_cnv}.yaml`, plus `HoneyBADGER` commit `9060ef5` in the R env; see `step_01_raw_counts_to_immune_object/README.md`).
 4. **Run Snakemake** from `step_01_raw_counts_to_immune_object/pipeline/`:
 

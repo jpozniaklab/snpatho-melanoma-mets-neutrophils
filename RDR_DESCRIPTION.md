@@ -10,10 +10,9 @@ The dataset currently available for download is a processed snPATHO-seq object w
 
 ## Contents
 
-| File / Folder | Description |
+| File | Description |
 |---|---|
 | `neutrophils_clean_233.h5ad` | Processed AnnData object containing the **233** high-confidence human neutrophils across brain (`n = 40`, 4 samples), liver (`n = 157`, 3 samples), and lung (`n = 36`, 7 samples) melanoma metastases (14 samples from 12 patients). |
-| `saved_artifacts/` | Pretrained scVI models, SOLO doublet calls, stromal scVI latent, and GRCh37 gene coordinates (de-identified public IDs) used by the companion GitHub pipeline for exact regeneration once raw counts are released. |
 | `README.md` | Dataset overview and object data dictionary. |
 
 ---
