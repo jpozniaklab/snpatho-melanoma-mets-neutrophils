@@ -1,10 +1,15 @@
 """Step 01: Load and merge 10x CellRanger filtered count matrices from samples.csv."""
 
 from pathlib import Path
+import re
 
 import anndata as ad
 import pandas as pd
 import scanpy as sc
+
+
+def _nat_key(val: str) -> list:
+    return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", str(val))]
 
 p = snakemake.params
 meta = pd.read_csv(p.samples_csv, dtype=str)
@@ -30,5 +35,8 @@ for (_, row), h5_path in zip(meta.iterrows(), h5_paths):
 
 merged = ad.concat(adatas, join="outer", index_unique="-")
 merged.obs_names_make_unique()
+if "patient_id" in merged.obs.columns:
+    cats = sorted(merged.obs["patient_id"].astype(str).unique(), key=_nat_key)
+    merged.obs["patient_id"] = pd.Categorical(merged.obs["patient_id"].astype(str), categories=cats)
 merged.write(snakemake.output.h5ad)
 print(f"[load] merged {merged.n_obs} cells x {merged.n_vars} genes -> {snakemake.output.h5ad}")

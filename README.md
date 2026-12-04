@@ -41,7 +41,7 @@ Rscript step_06_tables_figures/s6_2_violin_panels.R
 
 Step 1 rebuilds the full annotated immune compartment (`09_node_immune_applied.h5ad`; 58,218 immune nuclei, 295 `Neutrophil`) from the 22 raw CellRanger filtered matrices via Snakemake. Once the primary atlas raw counts are released:
 
-1. **Place the raw count matrices** in `data/raw_counts/<sample_id>/sample_filtered_feature_bc_matrix.h5` matching the `S01`–`S22` sample IDs in `step_01_raw_counts_to_immune_object/samples.csv` (or set `SNPATHO_RAW_COUNTS`).
+1. **Place the raw count matrices** in `data/raw_counts/<sample_id>/sample_filtered_feature_bc_matrix.h5` matching the sample IDs (`01_001`–`02_011`) in `step_01_raw_counts_to_immune_object/samples.csv` (or set `SNPATHO_RAW_COUNTS`).
 2. **Unpack `saved_artifacts/`** (to be released alongside the full atlas raw counts) into `step_01_raw_counts_to_immune_object/saved_artifacts/` (or set `SNPATHO_SAVED_ARTIFACTS`). This reuses the pretrained scVI models, SOLO doublet calls, stromal latent, and GRCh37 gene coordinates for exact regeneration; set `saved_artifacts_dir: null` in `pipeline/config/config.yaml` to train from scratch.
 3. **Prepare the software environments** from `step_01_raw_counts_to_immune_object/envs/` (or `pipeline/envs/{scanpy,r_cnv}.yaml`, plus `HoneyBADGER` commit `9060ef5` in the R env; see `step_01_raw_counts_to_immune_object/README.md`).
 4. **Run Snakemake** from `step_01_raw_counts_to_immune_object/pipeline/`:
@@ -73,5 +73,5 @@ Software environments and exact package locks are documented in `step_01_raw_cou
 
 ## Data privacy and scope
 
-- Only de-identified public sample (`S01`–`S22`) and patient (`PT01`–`PT20`) codes and metastatic organ site (`Brain`, `Liver`, `Lung`) are included; no clinical variables are present.
+- Only de-identified sample (`01_001`–`02_011`) and patient (`P56`–`P579`, `P801`, `P802`) codes and metastatic organ site (`Brain`, `Liver`, `Lung`) are included; no clinical variables are present.
 - All downstream analyses and published panels use the **233** high-confidence neutrophils (Brain 40, Liver 157, Lung 36; 14 samples, 12 patients).

@@ -21,7 +21,7 @@ The dataset currently available for download is a processed snPATHO-seq object w
 
 - **Format:** AnnData (`.h5ad`)
 - **Dimensions:** 233 nuclei × 17,734 genes (`.X` and `.layers['counts']`); 18,079 genes in `.raw`.
-- **Privacy:** All sample (`S01`–`S22`) and patient (`PT01`–`PT20`) identifiers are de-identified public codes; no clinical variables are present.
+- **Privacy:** All sample (`01_001`–`02_011`) and patient (`P56`–`P579`, `P801`, `P802`) identifiers are de-identified study codes; no clinical variables are present.
 
 ### Matrices and Embeddings
 
@@ -38,8 +38,8 @@ The dataset currently available for download is a processed snPATHO-seq object w
 | Column | Type | Description |
 |---|---|---|
 | `organ` | categorical/str | Metastatic organ site (`Brain`, `Liver`, `Lung`) |
-| `sample_id` | categorical/str | De-identified sample identifier (`S01`–`S22`; 14 samples represented) |
-| `patient` | categorical/str | De-identified patient identifier (`PT01`–`PT20`; 12 patients represented) |
+| `sample_id` | categorical/str | De-identified sample identifier (`01_001`–`02_011`; 14 samples represented) |
+| `patient` | categorical/str | De-identified patient identifier (`P56`–`P579`, `P801`, `P802`; 12 patients represented) |
 | `n_genes` | int | Number of detected genes per nucleus |
 | `total_counts` | float | Total UMI counts per nucleus |
 | `pct_mito` | float | Percentage of mitochondrial UMI counts (`MT-` genes) |

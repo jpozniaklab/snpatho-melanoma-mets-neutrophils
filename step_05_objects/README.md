@@ -15,7 +15,7 @@ The reconciliation between the full atlas neutrophil cluster (`n = 295`) and thi
 | `.layers['counts']` | Raw integer UMI counts |
 | `.obsm['X_scvi']` | 30-dimensional scVI latent representation from the immune compartment |
 | `.obsm['X_umap']` | Neutrophil UMAP computed from `X_scvi` (`n_neighbors=15`, `random_state=0`) |
-| `.obs` | `organ`, `sample_id` (`S01`–`S22`), `patient` (`PT01`–`PT20`), `n_genes`, `total_counts`, `pct_mito`, `cell_type`, and the 8 signature scores from Step 3 |
+| `.obs` | `organ`, `sample_id` (`01_001`–`02_011`), `patient` (`P56`–`P579`, `P801`, `P802`), `n_genes`, `total_counts`, `pct_mito`, `cell_type`, and the 8 signature scores from Step 3 |
 
 ## Output
 

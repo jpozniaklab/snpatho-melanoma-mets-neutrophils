@@ -11,7 +11,7 @@ Turns the raw 10x CellRanger filtered count matrices of all 22 snPATHO-seq sampl
 | `pipeline/config/signatures.yaml` | Cell-type gene signatures used for scoring and CNV diploid reference |
 | `pipeline/config/immune_labels.yaml` | Leiden r1.0 cluster-to-cell-type mapping for the immune compartment (cluster 16 = `Neutrophil`) |
 | `pipeline/workflow/scripts/` | Self-contained step scripts (`01_load.py` through `09_immune_node.py` + `helpers.py`) |
-| `samples.csv` | Public sample sheet (22 samples, public IDs `S01`–`S22` and `PT01`–`PT20`, organ site) |
+| `samples.csv` | Sample sheet (22 samples, de-identified IDs `01_001`–`02_011` and `P56`–`P579`, `P801`, `P802`, organ site) |
 | `saved_artifacts/` | Saved SOLO doublet calls, pretrained scVI models/latent, and GRCh37 gene coordinates for exact regeneration (to be released alongside the full atlas raw counts; set `saved_artifacts_dir: null` to train from scratch) |
 | `envs/` | Conda lock files and full Python/R package version lists |
 
@@ -33,7 +33,7 @@ Raw count matrices are not yet publicly released (the broader metastasis atlas i
 
 ## Why `saved_artifacts/` is included
 
-SOLO and scVI training are stochastic across hardware and thread schedules, and Ensembl GRCh37 `biomaRt` lookups are unversioned. Setting `saved_artifacts_dir: ../saved_artifacts` (default in `config.yaml`) reuses the saved SOLO calls (`solo_results.csv`), pretrained scVI models (`scvi_all_model/`, `scvi_immune_model/`), stromal scVI latent (`stromal_scvi_latent.h5ad`), and GRCh37 gene coordinates (`grch37_gene_positions.rds`, `grch37_genes.csv`) so the immune object reproduces identically. Set `saved_artifacts_dir: null` to train all models from scratch. All identifiers inside `saved_artifacts/` use public codes (`S01`–`S22`, `PT01`–`PT20`).
+SOLO and scVI training are stochastic across hardware and thread schedules, and Ensembl GRCh37 `biomaRt` lookups are unversioned. Setting `saved_artifacts_dir: ../saved_artifacts` (default in `config.yaml`) reuses the saved SOLO calls (`solo_results.csv`), pretrained scVI models (`scvi_all_model/`, `scvi_immune_model/`), stromal scVI latent (`stromal_scvi_latent.h5ad`), and GRCh37 gene coordinates (`grch37_gene_positions.rds`, `grch37_genes.csv`) so the immune object reproduces identically. Set `saved_artifacts_dir: null` to train all models from scratch. All identifiers inside `saved_artifacts/` use de-identified study codes (`01_001`–`02_011`, `P56`–`P579`, `P801`, `P802`).
 
 ## How to run
 
